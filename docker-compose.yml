@@ -1,0 +1,10 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_API_BASE_URL: https://taltech.akaver.com
+    restart: unless-stopped
+    container_name: react-to-do
+    ports:
+      - "86:3000"

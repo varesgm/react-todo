@@ -2,7 +2,7 @@
 
 ## Goal
 
-A To-Do SPA-style app built with **Next.js 15 (App Router) + TypeScript**, talking to the TalTech backend at `https://taltech.akaver.com/`. JWT + refresh-token auth, all shared state via React Context + `useReducer` (no prop drilling), deployed as a Node standalone Docker container on the VPS.
+A To-Do SPA-style app built with **Next.js 15 (App Router) + TypeScript**, talking to the TalTech backend at `https://taltech.akaver.com/`. JWT + refresh-token auth, all shared state via React Context + `useReducer` (no prop drilling), deployed as a Node Docker container on the VPS.
 
 This is a React port of the existing Vue 3 SPA at [`../vue-to-do/`](../vue-to-do/). The Vue project is the reference: same backend endpoints, same auth flow, same UI structure (Active / Done / Archived task tabs + Categories + Priorities). Read [`../vue-to-do/DEFENCE_STUDY_GUIDE.md`](../vue-to-do/DEFENCE_STUDY_GUIDE.md) for background on the design decisions being mirrored.
 
@@ -17,7 +17,7 @@ This is a React port of the existing Vue 3 SPA at [`../vue-to-do/`](../vue-to-do
 | Styling | Bootstrap 5 + custom yellow/black theme | Same theme as Vue project for visual consistency. |
 | State | React Context + `useReducer` | Assignment requirement: "Use context and reducers as needed. No property drilling." No external state library. |
 | HTTP | `fetch` | Same pattern as Vue project's `api/client.ts`. No axios. |
-| Deploy | Node standalone Docker container | `output: 'standalone'` build, runs `node server.js` on port 3000. |
+| Deploy | Node Docker container | Regular `next build` output, runs `next start` on port 3000. |
 
 ---
 
@@ -26,8 +26,8 @@ This is a React port of the existing Vue 3 SPA at [`../vue-to-do/`](../vue-to-do
 ```
 react-to-do/
 ├── Dockerfile                    # Multi-stage: deps → builder → runner (node:20-alpine)
-├── docker-compose.yml            # Maps host 83 → container 3000
-├── next.config.ts                # output: 'standalone'
+├── docker-compose.yml            # Maps host 86 → container 3000
+├── next.config.ts                # Default Next.js output
 ├── .env.example                  # NEXT_PUBLIC_API_BASE_URL=https://taltech.akaver.com
 ├── .env.production               # Build-time prod URL
 ├── package.json
@@ -221,7 +221,7 @@ Identical to the Vue project (see Swagger at https://taltech.akaver.com/swagger/
 
 **Entity types** (`src/types/index.ts`):
 - `TodoTask` — id, taskName, taskSort, createdDt, dueDt, isCompleted, isArchived, todoCategoryId, todoPriorityId, syncDt
-- `TodoCategory` — id, categoryName, categorySort, syncDt, tag
+- `TodoCategory` — id, categoryName, categorySort, syncDt
 - `TodoPriority` — id, priorityName, prioritySort, syncDt
 - `JWTResponse` — token, refreshToken, firstName, lastName
 
@@ -231,18 +231,13 @@ Identical to the Vue project (see Swagger at https://taltech.akaver.com/swagger/
 
 ### Build mode
 
-`next.config.ts`:
-```ts
-export default { output: 'standalone' }
-```
-
-This produces `.next/standalone/` containing a self-contained `server.js` plus its minimal `node_modules` — no need to ship the full repo to the runner image.
+`next.config.ts` uses the default Next.js output. The project originally targeted standalone output, but regular output avoids a recurring local/runtime chunk-path issue seen with the current Next.js version in this workspace.
 
 ### Dockerfile (3 stages)
 
 1. **`deps`** — `node:20-alpine`, `npm ci` (cached layer when `package-lock.json` is unchanged).
 2. **`builder`** — copy source, `ARG NEXT_PUBLIC_API_BASE_URL`, run `npm run build`. The `NEXT_PUBLIC_*` env var is baked into the client bundle at build time.
-3. **`runner`** — `node:20-alpine`, copy `.next/standalone`, `.next/static`, `public/` from builder. `EXPOSE 3000`, `CMD ["node", "server.js"]`.
+3. **`runner`** — `node:20-alpine`, copy production `node_modules`, `.next`, `public/`, and `package.json`. `EXPOSE 3000`, `CMD ["npm", "start"]`.
 
 ### docker-compose.yml
 
@@ -289,9 +284,3 @@ To be added to `README.md` once deployed (e.g. `https://grvare-react-to-do.proxy
 | `vite.config.ts` + `VITE_API_BASE_URL` | `next.config.ts` + `NEXT_PUBLIC_API_BASE_URL` |
 
 ---
-
-## Next step
-
-This document is the architecture only. To start building, drop a scaffolding prompt into `agents.md`:
-
-> *Scaffold the project per ARCHITECTURE.md: create `package.json`, `tsconfig.json`, `next.config.ts`, the directory tree with empty stubs, `Dockerfile`, `docker-compose.yml`, `.env.example`, `.env.production`. No feature code yet.*

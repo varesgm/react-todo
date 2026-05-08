@@ -11,12 +11,16 @@ type PriorityProviderProps = {
 
 type PriorityState = {
   priorities: TodoPriority[];
+  loading: boolean;
+  error: string | null;
 };
 
 type PriorityAction =
   | { type: "SET_PRIORITIES"; payload: TodoPriority[] }
   | { type: "ADD_PRIORITY"; payload: TodoPriority }
-  | { type: "REMOVE_PRIORITY"; payload: string };
+  | { type: "REMOVE_PRIORITY"; payload: string }
+  | { type: "SET_LOADING"; payload: boolean }
+  | { type: "SET_ERROR"; payload: string | null };
 
 type PriorityContextValue = PriorityState & {
   fetchPriorities: () => Promise<void>;
@@ -42,17 +46,34 @@ function priorityReducer(
           (priority) => priority.id !== action.payload,
         ),
       };
+    case "SET_LOADING":
+      return { ...state, loading: action.payload };
+    case "SET_ERROR":
+      return { ...state, error: action.payload };
     default:
       return state;
   }
 }
 
 export function PriorityProvider({ children }: PriorityProviderProps) {
-  const [state, dispatch] = useReducer(priorityReducer, { priorities: [] });
+  const [state, dispatch] = useReducer(priorityReducer, {
+    priorities: [],
+    loading: false,
+    error: null,
+  });
 
   const fetchPriorities = useCallback(async () => {
-    const priorities = await api.get<TodoPriority[]>("/api/v1/TodoPriorities");
-    dispatch({ type: "SET_PRIORITIES", payload: priorities });
+    dispatch({ type: "SET_LOADING", payload: true });
+    dispatch({ type: "SET_ERROR", payload: null });
+    try {
+      const priorities = await api.get<TodoPriority[]>("/api/v1/TodoPriorities");
+      dispatch({ type: "SET_PRIORITIES", payload: priorities });
+    } catch {
+      dispatch({ type: "SET_ERROR", payload: "Failed to load priorities." });
+      throw new Error("Failed to load priorities.");
+    } finally {
+      dispatch({ type: "SET_LOADING", payload: false });
+    }
   }, []);
 
   const addPriority = useCallback(async (priority: TodoPriorityRequest) => {

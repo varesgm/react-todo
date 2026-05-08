@@ -26,7 +26,7 @@ export default function AppLayout({
     <TodoProvider>
       <CategoryProvider>
         <PriorityProvider>
-          <div className="container">
+          <div className="container app-content">
             <main className="pb-3" role="main">
               {children}
             </main>

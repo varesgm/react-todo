@@ -5,21 +5,23 @@ import { CategoryForm } from "@/components/CategoryForm";
 import { useCategory } from "@/context/CategoryContext";
 
 export default function CategoriesPage() {
-  const { categories, deleteCategory, fetchCategories } = useCategory();
-  const [error, setError] = useState("");
+  const { categories, deleteCategory, error, fetchCategories } = useCategory();
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
-    void fetchCategories().catch(() => setError("Failed to load categories."));
+    void fetchCategories();
   }, [fetchCategories]);
 
   const removeCategory = async (id: string) => {
-    setError("");
+    setActionError("");
     try {
       await deleteCategory(id);
     } catch {
-      setError("Failed to delete category.");
+      setActionError("Failed to delete category.");
     }
   };
+
+  const pageError = actionError || error;
 
   return (
     <div className="main-view">
@@ -28,7 +30,7 @@ export default function CategoriesPage() {
         <p className="page-subtitle mb-0">Group tasks by context or topic</p>
       </div>
 
-      {error ? <div className="alert alert-danger mb-3 py-2">{error}</div> : null}
+      {pageError ? <div className="alert alert-danger mb-3 py-2">{pageError}</div> : null}
 
       <div className="table-responsive mb-4">
         <table className="table table-hover align-middle">

@@ -5,21 +5,23 @@ import { PriorityForm } from "@/components/PriorityForm";
 import { usePriority } from "@/context/PriorityContext";
 
 export default function PrioritiesPage() {
-  const { deletePriority, fetchPriorities, priorities } = usePriority();
-  const [error, setError] = useState("");
+  const { deletePriority, error, fetchPriorities, priorities } = usePriority();
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
-    void fetchPriorities().catch(() => setError("Failed to load priorities."));
+    void fetchPriorities();
   }, [fetchPriorities]);
 
   const removePriority = async (id: string) => {
-    setError("");
+    setActionError("");
     try {
       await deletePriority(id);
     } catch {
-      setError("Failed to delete priority.");
+      setActionError("Failed to delete priority.");
     }
   };
+
+  const pageError = actionError || error;
 
   return (
     <div className="main-view">
@@ -28,7 +30,7 @@ export default function PrioritiesPage() {
         <p className="page-subtitle mb-0">Rank work by urgency</p>
       </div>
 
-      {error ? <div className="alert alert-danger mb-3 py-2">{error}</div> : null}
+      {pageError ? <div className="alert alert-danger mb-3 py-2">{pageError}</div> : null}
 
       <div className="table-responsive mb-4">
         <table className="table table-hover align-middle">

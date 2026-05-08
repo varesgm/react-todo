@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { storage } from "@/lib/storage";
-import { getStoredTheme, THEME_STORAGE_KEY } from "@/lib/theme";
+import { THEME_STORAGE_KEY, type ThemeMode } from "@/lib/theme";
 
 const appLinks = [
   { href: "/tasks", label: "Tasks" },
@@ -17,15 +17,13 @@ const appLinks = [
 export function AppHeader() {
   const { firstName, hydrated, isLoggedIn, lastName, logout } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [themeMode, setThemeMode] = useState<"dark" | "light">("dark");
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() =>
+    typeof document !== "undefined" && document.documentElement.dataset.theme === "light"
+      ? "light"
+      : "dark",
+  );
   const pathname = usePathname();
   const router = useRouter();
-
-  useEffect(() => {
-    const nextTheme = getStoredTheme();
-    setThemeMode(nextTheme);
-    document.documentElement.dataset.theme = nextTheme;
-  }, []);
 
   if (!hydrated) return null;
 

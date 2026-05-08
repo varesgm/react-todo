@@ -11,12 +11,16 @@ type CategoryProviderProps = {
 
 type CategoryState = {
   categories: TodoCategory[];
+  loading: boolean;
+  error: string | null;
 };
 
 type CategoryAction =
   | { type: "SET_CATEGORIES"; payload: TodoCategory[] }
   | { type: "ADD_CATEGORY"; payload: TodoCategory }
-  | { type: "REMOVE_CATEGORY"; payload: string };
+  | { type: "REMOVE_CATEGORY"; payload: string }
+  | { type: "SET_LOADING"; payload: boolean }
+  | { type: "SET_ERROR"; payload: string | null };
 
 type CategoryContextValue = CategoryState & {
   fetchCategories: () => Promise<void>;
@@ -42,17 +46,34 @@ function categoryReducer(
           (category) => category.id !== action.payload,
         ),
       };
+    case "SET_LOADING":
+      return { ...state, loading: action.payload };
+    case "SET_ERROR":
+      return { ...state, error: action.payload };
     default:
       return state;
   }
 }
 
 export function CategoryProvider({ children }: CategoryProviderProps) {
-  const [state, dispatch] = useReducer(categoryReducer, { categories: [] });
+  const [state, dispatch] = useReducer(categoryReducer, {
+    categories: [],
+    loading: false,
+    error: null,
+  });
 
   const fetchCategories = useCallback(async () => {
-    const categories = await api.get<TodoCategory[]>("/api/v1/TodoCategories");
-    dispatch({ type: "SET_CATEGORIES", payload: categories });
+    dispatch({ type: "SET_LOADING", payload: true });
+    dispatch({ type: "SET_ERROR", payload: null });
+    try {
+      const categories = await api.get<TodoCategory[]>("/api/v1/TodoCategories");
+      dispatch({ type: "SET_CATEGORIES", payload: categories });
+    } catch {
+      dispatch({ type: "SET_ERROR", payload: "Failed to load categories." });
+      throw new Error("Failed to load categories.");
+    } finally {
+      dispatch({ type: "SET_LOADING", payload: false });
+    }
   }, []);
 
   const addCategory = useCallback(async (category: TodoCategoryRequest) => {

@@ -15,7 +15,7 @@ export type TodoTask = {
   isArchived: boolean;
   todoCategoryId: string | null;
   todoPriorityId: string | null;
-  syncDt: string;
+  syncDt: string | null;
 };
 
 export type TodoTaskRequest = {
@@ -35,7 +35,7 @@ export type TodoCategory = {
   id: string;
   categoryName: string | null;
   categorySort: number;
-  syncDt: string;
+  syncDt: string | null;
 };
 
 export type TodoCategoryRequest = {
@@ -47,7 +47,7 @@ export type TodoPriority = {
   id: string;
   priorityName: string | null;
   prioritySort: number;
-  syncDt: string;
+  syncDt: string | null;
 };
 
 export type TodoPriorityRequest = {

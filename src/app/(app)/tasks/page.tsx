@@ -13,15 +13,13 @@ type TaskTab = "active" | "done" | "archived";
 
 export default function TasksPage() {
   const { error, fetchTasks, loading, tasks, updateTask, deleteTask } = useTodo();
-  const { categories, fetchCategories } = useCategory();
-  const { fetchPriorities, priorities } = usePriority();
+  const { categories, error: categoryError, fetchCategories } = useCategory();
+  const { error: priorityError, fetchPriorities, priorities } = usePriority();
   const [activeTab, setActiveTab] = useState<TaskTab>("active");
   const [actionError, setActionError] = useState("");
 
   useEffect(() => {
-    void Promise.all([fetchTasks(), fetchCategories(), fetchPriorities()]).catch(() => {
-      setActionError("Failed to load categories or priorities.");
-    });
+    void Promise.allSettled([fetchTasks(), fetchCategories(), fetchPriorities()]);
   }, [fetchCategories, fetchPriorities, fetchTasks]);
 
   const activeTasks = useMemo(
@@ -109,7 +107,7 @@ export default function TasksPage() {
       : activeTab === "done"
         ? doneTasks
         : archivedTasks;
-  const pageError = actionError || error;
+  const pageError = actionError || error || categoryError || priorityError;
 
   return (
     <div className="main-view">

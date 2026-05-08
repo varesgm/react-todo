@@ -24,7 +24,7 @@ export function buildTaskRequest(
   task: TodoTask,
   overrides: Partial<TodoTaskRequest>,
 ): TodoTaskRequest {
-  return {
+  const request: TodoTaskRequest = {
     id: task.id,
     taskName: task.taskName ?? "",
     taskSort: task.taskSort,
@@ -34,7 +34,9 @@ export function buildTaskRequest(
     isArchived: task.isArchived,
     todoCategoryId: task.todoCategoryId || null,
     todoPriorityId: task.todoPriorityId || null,
-    syncDt: task.syncDt,
     ...overrides,
   };
+
+  if (task.syncDt) request.syncDt = task.syncDt;
+  return request;
 }

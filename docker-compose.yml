@@ -8,3 +8,12 @@ services:
     container_name: react-to-do
     ports:
       - "86:3000"
+  web-grvare:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_API_BASE_URL: https://grvare-express-js.proxy.itcollege.ee
+    restart: unless-stopped
+    container_name: react-to-do-grvare
+    ports:
+      - "90:3000"
